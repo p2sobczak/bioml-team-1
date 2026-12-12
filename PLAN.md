@@ -8,11 +8,11 @@ Wypełnia cały zespół w pierwszych 15 minutach. Pilnuje kierownik projektu.
 
 | Rola | Osoba | Plik | Będzie gotowe po Sprincie 1 (1:15) | Będzie gotowe po Sprincie 2 (2:10) |
 | --- | --- | --- | --- | --- |
-| Kierownik projektu | | `main.py` | | |
-| Inżynier danych | | `dane.py` | | |
-| Analityk | | `eksploracja.py` | | |
-| Inżynier modelu | | `model.py` | | |
-| Ewaluator | | `ocena.py` | | |
+| Kierownik projektu | Piotr Sobczak | `main.py` | | |
+| Inżynier danych | Maja Pióro | `dane.py` | | |
+| Analityk | Kamil Tyborowski | `eksploracja.py` | | |
+| Inżynier modelu | Katsiaryna Azharonak | `model.py` | | |
+| Ewaluator | Kamil Tyborowski | `ocena.py` | | |
 
 Podpowiedź: w kolumnach „będzie gotowe” wpiszcie nazwy funkcji z listy
 `python sprawdz.py` (oznaczenia S1 i S2).
