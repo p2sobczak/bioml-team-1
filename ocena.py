@@ -33,8 +33,9 @@ import pandas as pd
 # =====================================================================
 # SPRINT 1
 # =====================================================================
-
-def podziel(tabela, geny, udzial_test=0.25, ziarno=42):
+tabela = pd.read_csv("dane/czyste_probka.csv")
+geny = [kolumna for kolumna in tabela.columns if kolumna.startswith("Gen")]
+def podziel(tabela, geny, udzial=0.25, ziarno=12):
     """Losowo dzieli próbki na zbiór treningowy i testowy.
 
     tabela - czysta tabela z kolumną 'diagnoza'
@@ -66,7 +67,19 @@ def podziel(tabela, geny, udzial_test=0.25, ziarno=42):
     #
     # KROK 6. Wybierz wiersze numerami, np. X[indeksy_tren], i zwróć
     #         cztery tablice:  return X_tren, y_tren, X_test, y_test
-    pass  # <- usuń tę linię, gdy napiszesz kod
+  
+    rng = np.random.default_rng(ziarno)
+    kolejnosc = rng.permutation(len(tabela))
+    liczba_test = int(len(tabela) * udzial)
+    indeksy_test = kolejnosc[:liczba_test]
+    indeksy_tren = kolejnosc[liczba_test:]
+    X = tabela[geny].to_numpy()
+    y = tabela["diagnoza"].to_numpy()
+
+    return X[indeksy_tren], y[indeksy_tren], X[indeksy_test], y[indeksy_test]
+
+X_tren, y_tren, X_test, y_test = podziel(tabela, geny)
+      # <- usuń tę linię, gdy napiszesz kod
 
 
 def dokladnosc(y_prawdziwe, y_przewidziane):
