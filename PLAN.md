@@ -10,7 +10,7 @@ Wypełnia cały zespół w pierwszych 15 minutach. Pilnuje kierownik projektu.
 | --- | --- | --- | --- | --- |
 | Kierownik projektu | Piotr Sobczak | `main.py` | | |
 | Inżynier danych | Maja Pióro | `dane.py` | | |
-| Analityk | Kamil Tyborowski | `eksploracja.py` | | |
+| Analityk | Beata Grzywacz | `eksploracja.py` | | |
 | Inżynier modelu | Katsiaryna Azharonak | `model.py` | | |
 | Ewaluator | Kamil Tyborowski | `ocena.py` | | |
 
