@@ -60,7 +60,12 @@ def wczytaj(sciezka_ekspresja, sciezka_probki):
     #         Pytanie kontrolne: ile próbek przy tym znika i dlaczego?
     #
     # KROK 4. Zwróć połączoną tabelę (return).
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    try:
+        ekspresja = pd.read_csv(sciezka_ekspresja)
+        probki = pd.read_csv(sciezka_probki)
+    except FileNotFoundError:
+        raise BladDanych(f"Nie znaleziono pliku: {sciezka_ekspresja} lub {sciezka_probki}")
+    return ekspresja.merge(probki, on="id_probki", how="inner")
 
 
 def ujednolic_etykiety(tabela):
@@ -82,7 +87,11 @@ def ujednolic_etykiety(tabela):
     #         Zamień go metodą .replace({"stara_wartosc": "nowa_wartosc"})
     #
     # KROK 4. Wpisz wynik z powrotem do tabela["diagnoza"] i zwróć tabelę.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    tabela = tabela.copy()
+    tabela["diagnoza"] = tabela["diagnoza"].str.strip().str.lower()
+    # Po strip + lower zostaje jeszcze skrót "k" (20 wierszy) - to "kontrola".
+    tabela["diagnoza"] = tabela["diagnoza"].replace({"k": "kontrola"})
+    return tabela
 
 
 def wyczysc_podstawowo(tabela):
@@ -110,7 +119,19 @@ def wyczysc_podstawowo(tabela):
     #
     # Zastanów się: jaki procent próbek właśnie wyrzuciłeś? To argument
     # za pełnym czyszczeniem w Sprincie 2.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    raport = {"wierszy_na_wejsciu": len(tabela)}
+    tabela = ujednolic_etykiety(tabela)
+
+    przed = len(tabela)
+    tabela = tabela.drop_duplicates()
+    raport["usuniete_duplikaty"] = przed - len(tabela)
+
+    przed = len(tabela)
+    tabela = tabela.dropna()
+    raport["usuniete_wiersze_z_brakami"] = przed - len(tabela)
+
+    raport["wierszy_na_wyjsciu"] = len(tabela)
+    return tabela.reset_index(drop=True), raport
 
 
 # =====================================================================
@@ -157,7 +178,38 @@ def wyczysc(tabela, krotnosc=1.5):
     #
     # BONUS: sprawdź na początku, czy tabela ma kolumnę "diagnoza";
     #        jeśli nie - raise BladDanych(...).
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    if "diagnoza" not in tabela.columns:
+        raise BladDanych("Brak kolumny diagnoza w tabeli")
+
+    raport = {"wierszy_na_wejsciu": len(tabela)}
+    tabela = ujednolic_etykiety(tabela)
+
+    przed = len(tabela)
+    tabela = tabela.drop_duplicates()
+    raport["usuniete_duplikaty"] = przed - len(tabela)
+
+    stale = [gen for gen in kolumny_genow(tabela) if tabela[gen].nunique() == 1]
+    tabela = tabela.drop(columns=stale)
+    raport["usuniete_stale_kolumny"] = stale
+
+    odstajace_razem = 0
+    for gen in kolumny_genow(tabela):
+        q1 = tabela[gen].quantile(0.25)
+        q3 = tabela[gen].quantile(0.75)
+        rozstep = q3 - q1
+        dolna = q1 - krotnosc * rozstep
+        gorna = q3 + krotnosc * rozstep
+        odstajace = (tabela[gen] < dolna) | (tabela[gen] > gorna)
+        odstajace_razem += int(odstajace.sum())
+        tabela[gen] = tabela[gen].mask(odstajace)
+    raport["wartosci_odstajace"] = odstajace_razem
+
+    geny = kolumny_genow(tabela)
+    raport["uzupelnione_braki"] = int(tabela[geny].isna().sum().sum())
+    tabela[geny] = tabela[geny].fillna(tabela[geny].median())
+
+    raport["wierszy_na_wyjsciu"] = len(tabela)
+    return tabela.reset_index(drop=True), raport
 
 
 # =====================================================================
