@@ -62,7 +62,11 @@ def srednie_w_grupach(tabela):
     # KROK 3. Zwróć wynik.
     #
     # Popatrz na wynik: przy których genach dwie liczby wyraźnie się różnią?
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    
+    srednie = tabela.groupby("diagnoza")[kolumny_genow(tabela)].mean()
+    wynik = srednie.T
+    return wynik
+
 
 
 def wykres_pudelkowy(tabela, gen, folder="wyniki"):
@@ -80,7 +84,15 @@ def wykres_pudelkowy(tabela, gen, folder="wyniki"):
     #                                 plt.savefig(sciezka, dpi=120)
     #                                 plt.close()
     # KROK 5. return sciezka
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    plt.figure(figsize=(6, 4))
+    sns.boxplot(x="diagnoza", y=gen, data=tabela)
+    plt.title(f"Ekspresja genu {gen}")
+    plt.xlabel("Diagnoza")
+    plt.ylabel("Poziom ekspresji")
+    plt.tight_layout()
+    plt.savefig(sciezka, dpi=120)
+    plt.close()
+    return sciezka
 
 
 # =====================================================================
@@ -114,7 +126,17 @@ def ranking_genow(tabela):
     #             })
     #
     # KROK 5. Posortuj:  ranking.sort_values("sila", ascending=False)  i zwróć.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    srednie = srednie_w_grupach(tabela)
+    roznica = (srednie["chora"] - srednie["kontrola"]).abs()
+    rozrzut = tabela[kolumny_genow(tabela)].std()
+
+    ranking = pd.DataFrame({
+        "srednia_chora": srednie["chora"],
+        "srednia_kontrola": srednie["kontrola"],
+        "sila": (roznica / rozrzut).round(2),
+    })
+
+    return ranking.sort_values("sila", ascending=False)
 
 
 def wybierz_geny(tabela, ile=4, prog_korelacji=0.9):
@@ -140,7 +162,19 @@ def wybierz_geny(tabela, ile=4, prog_korelacji=0.9):
     #           - jeśli masz już 'ile' genów: break
     #
     # KROK 4. return wybrane
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    ranking = ranking_genow(tabela)
+    korelacje = tabela[kolumny_genow(tabela)].corr().abs()
+    wybrane = []
+
+    for gen in ranking.index:
+        if len(wybrane) >= ile:
+            break
+
+        if not any(korelacje.loc[gen, inny] > prog_korelacji
+                   for inny in wybrane):
+            wybrane.append(gen)
+
+    return wybrane
 
 
 def wykres_korelacji(tabela, folder="wyniki"):
@@ -163,7 +197,27 @@ def wykres_korelacji(tabela, folder="wyniki"):
     # KROK 6. return sciezka
     #
     # Co widać poza przekątną? Powiedz o tym zespołowi.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    korelacje = tabela[kolumny_genow(tabela)].corr()
+
+    fig, ax = plt.subplots(figsize=(7, 6))
+
+    obraz = ax.matshow(korelacje, cmap="coolwarm", vmin=-1, vmax=1)
+    fig.colorbar(obraz)
+
+    pozycje = list(range(len(korelacje.columns)))
+
+    ax.set_xticks(pozycje)
+    ax.set_xticklabels(korelacje.columns, rotation=90)
+
+    ax.set_yticks(pozycje)
+    ax.set_yticklabels(korelacje.columns)
+
+    plt.title("Macierz korelacji genów")
+    plt.tight_layout()
+    plt.savefig(sciezka, dpi=120)
+    plt.close()
+
+    return sciezka
 
 
 def wykres_rozrzutu(tabela, gen_x, gen_y, folder="wyniki"):
@@ -183,7 +237,24 @@ def wykres_rozrzutu(tabela, gen_x, gen_y, folder="wyniki"):
     #                         marker="X", s=250, color="black", label="centroidy")
     # KROK 4. Tytuł, plt.legend(), plt.tight_layout(), plt.savefig(...), plt.close()
     # KROK 5. return sciezka
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    plt.figure(figsize=(6, 5))
+
+    sns.scatterplot(x=gen_x, y=gen_y, hue="diagnoza",
+                    data=tabela, alpha=0.7)
+
+    centroidy = tabela.groupby("diagnoza")[[gen_x, gen_y]].mean()
+
+    plt.scatter(centroidy[gen_x], centroidy[gen_y],
+                marker="x", s=250, color="black",
+                label="centroidy")
+
+    plt.title(f"Ekspresja genów {gen_x} i {gen_y}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(sciezka, dpi=120)
+    plt.close()
+
+    return sciezka
 
 
 # BONUS: porównaj laboratoria. Czy średnia ekspresja genów różni się między
