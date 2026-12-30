@@ -33,8 +33,7 @@ import pandas as pd
 # =====================================================================
 # SPRINT 1
 # =====================================================================
-
-def podziel(tabela, geny, udzial_test=0.25, ziarno=42):
+def podziel(tabela, geny, udzial=0.25, ziarno=12):
     """Losowo dzieli próbki na zbiór treningowy i testowy.
 
     tabela - czysta tabela z kolumną 'diagnoza'
@@ -66,7 +65,17 @@ def podziel(tabela, geny, udzial_test=0.25, ziarno=42):
     #
     # KROK 6. Wybierz wiersze numerami, np. X[indeksy_tren], i zwróć
     #         cztery tablice:  return X_tren, y_tren, X_test, y_test
-    pass  # <- usuń tę linię, gdy napiszesz kod
+  
+    rng = np.random.default_rng(ziarno)
+    kolejnosc = rng.permutation(len(tabela))
+    liczba_test = int(len(tabela) * udzial)
+    indeksy_test = kolejnosc[:liczba_test]
+    indeksy_tren = kolejnosc[liczba_test:]
+    X = tabela[geny].to_numpy()
+    y = tabela["diagnoza"].to_numpy()
+
+    return X[indeksy_tren], y[indeksy_tren], X[indeksy_test], y[indeksy_test]
+      # <- usuń tę linię, gdy napiszesz kod
 
 
 def dokladnosc(y_prawdziwe, y_przewidziane):
@@ -79,7 +88,8 @@ def dokladnosc(y_prawdziwe, y_przewidziane):
     # Wskazówka: (y_prawdziwe == y_przewidziane) daje tablicę True/False.
     # Jej średnia (.mean()) to właśnie odsetek trafień.
     # Zwróć zwykłą liczbę:  float(...)
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    return float((y_prawdziwe == y_przewidziane).mean())
+      # <- usuń tę linię, gdy napiszesz kod
 
 
 def punkt_odniesienia(y_tren, y_test):
@@ -98,7 +108,10 @@ def punkt_odniesienia(y_tren, y_test):
     #             np.array([najczestsza] * len(y_test))
     #
     # KROK 3. Policz dokładność swoją funkcją dokladnosc(...) i zwróć obie rzeczy.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    najczestsza = Counter(y_tren).most_common(1)[0][0]
+    y_przewidziane = np.array([najczestsza] * len(y_test))
+    return najczestsza, dokladnosc(y_test, y_przewidziane)
+      # <- usuń tę linię, gdy napiszesz kod
 
 
 # =====================================================================
@@ -123,7 +136,11 @@ def macierz_pomylek(y_prawdziwe, y_przewidziane):
     #
     # Wersja "ręczna" dla chętnych: słownik z licznikami par
     # (prawdziwa, przewidziana) zbudowany w pętli po zip(...).
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    return pd.crosstab(
+        pd.Series(np.asarray(y_prawdziwe), name="prawdziwa"),
+        pd.Series(np.asarray(y_przewidziane), name="przewidziana"))
+
+    # <- usuń tę linię, gdy napiszesz kod
 
 
 # W Sprincie 2 ustal z kierownikiem tabelę porównania wariantów:
@@ -138,7 +155,7 @@ def macierz_pomylek(y_prawdziwe, y_przewidziane):
 # BONUS
 # =====================================================================
 
-def walidacja_krzyzowa(tabela, geny, zbuduj_i_ocen, czesci=5, ziarno=42):
+def walidacja_krzyzowa(tabela, geny, zbuduj_i_ocen, czesci=5, ziarno=12):
     """Dzieli dane na 'czesci' kawałków; każdy kawałek raz jest zbiorem testowym.
 
     zbuduj_i_ocen - funkcja (X_tren, y_tren, X_test, y_test) -> dokładność
@@ -150,7 +167,20 @@ def walidacja_krzyzowa(tabela, geny, zbuduj_i_ocen, czesci=5, ziarno=42):
     # Wskazówki: rng.permutation jak w podziel();
     #            np.array_split(kolejnosc, czesci) -> lista kawałków;
     #            np.concatenate([...]) skleja pozostałe kawałki w trening.
-    pass  # <- usuń tę linię, gdy napiszesz kod
+    rng = np.random.default_rng(ziarno)
+    kolejnosc = rng.permutation(len(tabela))
+    kawalki = np.array_split(kolejnosc, czesci)
+    X = tabela[geny].to_numpy()
+    y = tabela["diagnoza"].to_numpy()
+
+    wyniki = []
+    for numer in range(czesci):
+        indeksy_test = kawalki[numer]
+        indeksy_tren = np.concatenate([kawalki[i] for i in range(czesci) if i != numer])
+        wyniki.append(zbuduj_i_ocen(X[indeksy_tren], y[indeksy_tren],
+                                    X[indeksy_test], y[indeksy_test]))
+    return float(np.mean(wyniki))
+     # <- usuń tę linię, gdy napiszesz kod
 
 
 # =====================================================================
